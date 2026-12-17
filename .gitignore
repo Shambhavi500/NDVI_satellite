@@ -25,3 +25,6 @@ serviceAccountKey.json
 node_modules/
 package-lock.json
 package.json
+
+# AI assistant skill lockfiles
+skills-lock.json
