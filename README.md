@@ -73,7 +73,7 @@ cd NDVI_satellite
 Follow [DATABASE_SETUP.md](DATABASE_SETUP.md) (or [DATABASE_SETUP_WINDOWS.md](DATABASE_SETUP_WINDOWS.md)), then load the schema:
 
 ```bash
-psql -U postgres -d agri_platform -f schema.sql
+psql -U postgres -d mindstrix -f schema.sql   # use the database name from DATABASE_URL in backend/.env
 ```
 
 ### 3. Run the backend
