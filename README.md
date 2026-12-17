@@ -1,6 +1,6 @@
-# Vegetation Index (VI) Engine 🛰️🌿
+# Satellite Agronomy Intelligence Platform 🛰️🌿
 
-The **Vegetation Index Engine** is a production-grade, Google Earth Engine (GEE) powered module designed for the Satellite Agronomy Intelligence Platform. It goes beyond basic NDVI calculations by fusing multiple vegetation indices to provide a robust, highly accurate **Composite Vegetation Index (CVI)**. 
+A full-stack platform that onboards farmers, maps their farm boundaries and monitors crop health from space. At its core is the **Vegetation Index (VI) Engine**, a Google Earth Engine (GEE) powered module. It goes beyond basic NDVI calculations by fusing multiple vegetation indices to provide a robust, highly accurate **Composite Vegetation Index (CVI)**. 
 
 This tool is designed to convert raw Sentinel-2 satellite imagery into reliable, actionable farm-level insights, even in challenging atmospheric conditions or dense canopies.
 
@@ -34,59 +34,115 @@ Basic NDVI is notorious for saturating in dense canopies (LAI > 3) and is highly
 
 ---
 
-## 🛠️ Installation & Setup
+## 🏗️ Platform Overview
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/harshadd-ops/VI_engine.git
-   cd VI_engine
-   ```
+| Layer | Technology | Responsibility |
+| ----- | ---------- | -------------- |
+| **Frontend** | React 19, Vite, Tailwind CSS, React Leaflet, Recharts, Turf.js | Farmer onboarding, farm boundary drawing, satellite index maps and dashboard |
+| **Backend API** | Flask, Flask-JWT-Extended | Auth (mobile OTP), onboarding steps, dashboard and VI endpoints |
+| **Satellite engine** | Google Earth Engine (Sentinel-2 SR) | Composites, vegetation indices, grid sampling and farm statistics |
+| **Database** | PostgreSQL + PostGIS | Farmers, farms (boundary geometry), crops, irrigation, soil, consents, VI reports |
+| **Real-time store** | Cloud Firestore | Onboarding sessions and farm alerts |
+| **Chatbot** | LangChain + Ollama (local LLM) | Agronomy assistant with conversation memory |
+| **Hosting** | Firebase Hosting | Serves the built frontend (`frontend/dist`) |
 
-2. **Install project dependencies:**
-   Make sure you have a Python environment set up (>=3.10 recommended).
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Google Earth Engine Authentication:**
-   The `gee_engine.py` script automatically handles authentication. On the first run, Earth Engine Python API will trigger an OAuth flow to authenticate your Google Cloud Project. Ensure your GCP project has the **Earth Engine API** enabled.
-   
-4. **Configure your Project:**
-   Open `config.py` and modify `GEE_PROJECT_ID` to your valid project ID.
-   ```python
-   GEE_PROJECT_ID = "your-gcp-project-id"
-   ```
+See [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) for the data flow and scaling notes.
 
 ---
 
-## 🚀 Usage
+## 🛠️ Installation & Setup
 
-Execute the main script. It will prompt you for a `Latitude`, `Longitude`, `Start date`, and `End date`. If you provide no input, it falls back to the defaults set in the script.
+### Prerequisites
+
+- Python 3.10+
+- Node.js 20+
+- PostgreSQL with the PostGIS extension
+- A Google Cloud project with the **Earth Engine API** enabled
+- A Firebase project (Firestore + service account)
+- [Ollama](https://ollama.com/) for the chatbot (optional)
+
+### 1. Clone the repository
 
 ```bash
+git clone https://github.com/Shambhavi500/NDVI_satellite.git
+cd NDVI_satellite
+```
+
+### 2. Set up the database
+
+Follow [DATABASE_SETUP.md](DATABASE_SETUP.md) (or [DATABASE_SETUP_WINDOWS.md](DATABASE_SETUP_WINDOWS.md)), then load the schema:
+
+```bash
+psql -U postgres -d agri_platform -f schema.sql
+```
+
+### 3. Run the backend
+
+```bash
+cd backend
+cp .env.example .env        # fill in database, Firebase, GEE, JWT and SMS values
+pip install -r requirements.txt
+python app.py               # http://localhost:5000
+```
+
+On first run, the Earth Engine API opens an OAuth flow to authenticate your Google Cloud project. Registration steps are in [GEE_registration_steps.pdf](GEE_registration_steps.pdf).
+
+### 4. Run the frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### 5. Deploy (optional)
+
+```bash
+cd frontend && npm run build && cd ..
+firebase deploy
+```
+
+---
+
+## 📂 Project Structure
+
+```
+NDVI_satellite/
+├── backend/
+│   ├── app.py              # Flask app: VI, tile and grid endpoints + blueprint registration
+│   ├── blueprints/         # auth, farmer, farm, crop, irrigation, soil, consent, dashboard
+│   ├── services/           # GEE, index, grid, stats, auth, SMS and onboarding services
+│   ├── repositories/       # PostgreSQL data access
+│   ├── chatbot/            # LangChain + Ollama agronomy chatbot
+│   ├── firestore/          # Firestore client and session helpers
+│   ├── db/                 # Connection pool
+│   ├── utils/              # Geo and pincode helpers
+│   └── legacy/             # Original CLI VI Engine (gee_engine.py, main.py)
+├── frontend/               # React + Vite web app
+├── schema.sql              # PostgreSQL + PostGIS schema
+├── SYSTEM_DESIGN.md        # Architecture decisions and data flow
+└── firebase.json           # Firebase Hosting config
+```
+
+---
+
+## 🖥️ Standalone VI Engine (CLI)
+
+The original command-line engine is kept in `backend/legacy/`. It prompts for a latitude, longitude and date range and prints a CVI report:
+
+```bash
+cd backend/legacy
 python main.py
 ```
 
-### Example output
+Example output:
+
 ```text
-  🛰️  VEGETATION INDEX ENGINE — REPORT
-══════════════════════════════════════════════════════════════
-
-  📍 Latitude   : 13.42294466160946
-     Longitude  : 75.53250274439719
-     Period     : 2023-10-01  →  2023-12-31
-     Scenes used: 1
-     Confidence : 56.46%
-──────────────────────────────────────────────────────────────
-
   COMPOSITE VEGETATION INDEX (CVI)
   ────────────────────────────────────────
   Status  : 🌱 Moderate vegetation
   Mean    : 0.6259
   Median  : 0.6241
-  Std Dev : 0.0531
-  P25     : 0.5891
-  P75     : 0.6631
 
   INDEX     MEAN      INTERPRETATION
   ────────  ────────  ──────────────────────────────
@@ -98,18 +154,8 @@ python main.py
   GNDVI     0.7750    Excellent chlorophyll / nutrient status
 ```
 
-In addition to the console-friendly output, the engine will dump a structurally formatted JSON payload suitable for downstream FastAPI or HTTP APIs.
-
----
-
-## 📂 Architecture
-
-- **`gee_engine.py`**: The core computational engine. Houses 10 GEE functions handling authentication, imagery filtering, compositing, index calculations, and statistical reductions. Everything operates lazily on GEE servers until `.getInfo()` is mapped.
-- **`config.py`**: A centralized configuration file for defining spatial parameters, dataset paths, threshold interpretations, and dynamic weighting components.
-- **`main.py`**: The CLI entry-point to interface with the engine, request coordinates interactively, and render formatting.
-- **`requirements.txt`**: Standard dependencies.
-
 ---
 
 ## 🎯 Target Audience
-Agronomic Data Scientists, Precision Agriculture Engineers, GIS developers, and Agritech startups building intelligent farm insight layers.
+
+Agronomic data scientists, precision agriculture engineers, GIS developers and agritech startups building intelligent farm insight layers.
