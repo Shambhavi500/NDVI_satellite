@@ -1,15 +1,13 @@
-# Satellite Agronomy Intelligence Platform 🛰️🌿
+# NDVI Satellite
 
-A full-stack platform that onboards farmers, maps their farm boundaries and monitors crop health from space. At its core is the **Vegetation Index (VI) Engine**, a Google Earth Engine (GEE) powered module. It goes beyond basic NDVI calculations by fusing multiple vegetation indices to provide a robust, highly accurate **Composite Vegetation Index (CVI)**. 
+See how healthy a farm's crops are from space. A farmer draws their field on a map, and the app scores it using Sentinel-2 satellite images.
 
-This tool is designed to convert raw Sentinel-2 satellite imagery into reliable, actionable farm-level insights, even in challenging atmospheric conditions or dense canopies.
+The common measure of crop health, NDVI, stops being useful once plants grow dense. This project combines several vegetation indices into one score, the Composite Vegetation Index (CVI), and says how confident it is in the result.
 
----
-
-## 🌟 Key Features
+## Key Features
 
 - **Composite Vegetation Index (CVI):** Fuses 6 distinct indices (NDVI, EVI, SAVI, NDMI, NDWI, GNDVI) linearly to overcome NDVI saturation and correctly assess vegetation health.
-- **Advanced Preprocessing:** 
+- **Advanced Preprocessing:**
   - Uses Sentinel-2 Surface Reflectance (SR) data (not Top-Of-Atmosphere).
   - Performs per-pixel cloud and shadow masking using the Scene Classification Layer (SCL) band limit.
   - Generates robust median composites over sliding temporal windows.
@@ -18,9 +16,7 @@ This tool is designed to convert raw Sentinel-2 satellite imagery into reliable,
 - **Time-Series Analysis:** Generates sliding-window CVI time series smoothed with a 3-point moving average to monitor plant health over seasons.
 - **Modular & Configurable:** Clean architecture with detached configurations (`config.py`) to easily tweak thresholds, weights, datasets, and regions.
 
----
-
-## 🧬 Why CVI over NDVI?
+## Why CVI over NDVI?
 
 Basic NDVI is notorious for saturating in dense canopies (LAI > 3) and is highly sensitive to atmospheric noise and soil brightness. Our Composite Vegetation Index (CVI) mitigates this by fusing multiple indices:
 
@@ -32,9 +28,7 @@ Basic NDVI is notorious for saturating in dense canopies (LAI > 3) and is highly
 | **0.15** | **NDMI** | Injects critical moisture metrics to detect drought stress. |
 | **0.10** | **GNDVI** | Enhances sensitivity to chlorophyll and crop nutrient status. |
 
----
-
-## 🏗️ Platform Overview
+## Platform Overview
 
 | Layer | Technology | Responsibility |
 | ----- | ---------- | -------------- |
@@ -48,9 +42,7 @@ Basic NDVI is notorious for saturating in dense canopies (LAI > 3) and is highly
 
 See [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) for the data flow and scaling notes.
 
----
-
-## 🛠️ Installation & Setup
+## Installation & Setup
 
 ### Prerequisites
 
@@ -102,9 +94,7 @@ cd frontend && npm run build && cd ..
 firebase deploy
 ```
 
----
-
-## 📂 Project Structure
+## Project Structure
 
 ```
 NDVI_satellite/
@@ -124,9 +114,7 @@ NDVI_satellite/
 └── firebase.json           # Firebase Hosting config
 ```
 
----
-
-## 🖥️ Standalone VI Engine (CLI)
+## Standalone VI Engine (CLI)
 
 The original command-line engine is kept in `backend/legacy/`. It prompts for a latitude, longitude and date range and prints a CVI report:
 
@@ -154,8 +142,3 @@ Example output:
   GNDVI     0.7750    Excellent chlorophyll / nutrient status
 ```
 
----
-
-## 🎯 Target Audience
-
-Agronomic data scientists, precision agriculture engineers, GIS developers and agritech startups building intelligent farm insight layers.
